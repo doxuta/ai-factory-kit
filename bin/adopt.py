@@ -61,7 +61,7 @@ KIT = os.path.dirname(HERE)
 # new rendering that hashes differently means the kit changed since then.
 MANIFEST = ".claude/.factory-manifest.json"
 NEW = ".factory-new"
-TESTED_SPECKIT = "1.4.3"
+TESTED_SPECKIT = "1.4.5"
 
 # Rules NOT installed per archetype profile (model/ARCHETYPES.md explains each choice).
 PROFILES = {

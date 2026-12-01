@@ -25,7 +25,7 @@ walking skeleton, set the project and the gate chain up.
 
 ## Phase 1: Foundational (Blocking Prerequisites)
 
-- [x] T001 Migration pair 0002_tasks per data-model.md — `workspace_id TEXT NOT NULL REFERENCES workspaces(id)`, `title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 200)`, index `(workspace_id, created_at DESC)` — in src/todo/migrations/; tests/unit/test_migrations.py (up, down, up applies clean) covers it
+- [x] T001 Migration pair 0002_tasks in src/todo/migrations/, implementing data-model.md `tasks.id`, `tasks.workspace_id`, `tasks.title`, `tasks.done`, `tasks.created_at`, `tasks.updated_at` and the index `tasks_workspace_created`; tests/unit/test_migrations.py (up, down, up applies clean) covers it
 
 **Checkpoint**: the schema exists; the stories can start.
 

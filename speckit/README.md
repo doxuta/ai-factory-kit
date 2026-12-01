@@ -8,19 +8,20 @@
 
 # Spec Kit template overrides
 
-**Tested with specify-cli 1.4.3** (github/spec-kit tag `v1.4.3`, on PyPI). Every claim below was
+**Tested with specify-cli 1.4.5** (github/spec-kit tag `v1.4.5`, on PyPI). Every claim below was
 checked against 1.0.12 on 2026-09-29, and the scripted ones again against 1.1.0 on 2026-10-07,
 1.2.1 on 2026-10-17 ([Verified on 2026-10-17](#verified-on-2026-10-17-specify-cli-121)), 1.2.5
 on 2026-10-29 ([Verified on 2026-10-29](#verified-on-2026-10-29-specify-cli-125)), 1.3.2 on
 2026-11-09 ([Verified on 2026-11-09](#verified-on-2026-11-09-specify-cli-132)), 1.4.0 on 2026-11-16
-([Verified on 2026-11-16](#verified-on-2026-11-16-specify-cli-140)) and 1.4.3 on 2026-11-23
-([Verified on 2026-11-23](#verified-on-2026-11-23-specify-cli-143)); the two live
+([Verified on 2026-11-16](#verified-on-2026-11-16-specify-cli-140)), 1.4.3 on 2026-11-23
+([Verified on 2026-11-23](#verified-on-2026-11-23-specify-cli-143)) and 1.4.5 on 2026-12-01
+([Verified on 2026-12-01](#verified-on-2026-12-01-specify-cli-145)); the two live
 `claude -p` runs were not repeated. For another version, check them again
 ([Keeping them current](#keeping-them-current)).
 
 ## Why the kit overrides Spec Kit's templates
 
-Spec Kit 1.0.12 through 1.4.3 find each template through a stack, highest first
+Spec Kit 1.0.12 through 1.4.5 find each template through a stack, highest first
 (`.specify/scripts/bash/common.sh`, `resolve_template`):
 
 1. `.specify/templates/overrides/<name>.md` — the project's overrides
@@ -47,11 +48,14 @@ Spec Kit also has presets. The kit uses the overrides layer instead because inst
 a plain file copy, which `adopt.py` already does, and it sits above every preset. A preset was
 not tried. Since 1.4.3 a preset can also replace one section of a template (the
 `replace-section` strategy, `.specify/scripts/bash/markdown_sections.py`, #5462), which an
-override cannot: an override still replaces the whole file.
+override cannot: an override still replaces the whole file. Since 1.4.5, `specify preset resolve`
+prints `Project override hides preset layers: <preset> (<strategy>).` on stderr when an
+override sits above an installed preset (#5560); with no preset installed, as here, it prints
+nothing more than before.
 
 ## What each override changes
 
-| Installed as | Kit source | Changes from Spec Kit 1.0.12 (the same text in 1.1.0, 1.2.1, 1.2.5, 1.3.2, 1.4.0 and 1.4.3) | Why |
+| Installed as | Kit source | Changes from Spec Kit 1.0.12 (the same text in 1.1.0, 1.2.1, 1.2.5, 1.3.2, 1.4.0, 1.4.3 and 1.4.5) | Why |
 |---|---|---|---|
 | `.specify/templates/overrides/spec-template.md` | [`overrides/spec-template.md`](overrides/spec-template.md) | Frontmatter at line 1: `feature`, `status: draft`, `epic`, `owner`, `approved_by`, `approved_on`, as placeholders. The body line `**Status**: Draft` is removed. One `**Tests**: required …` line under "User Scenarios & Testing". Everything else is upstream text. | The gates read the frontmatter ([SPEC-FLOW](../model/SPEC-FLOW.md)); one status field, not two; `/speckit-tasks` writes test tasks when "explicitly requested in the feature specification", and that line is the request. |
 | `.specify/templates/overrides/tasks-template.md` | [`overrides/tasks-template.md`](overrides/tasks-template.md) | Tests REQUIRED instead of optional: the "Tests" line, the three "Tests for User Story N" headings, the unit-test task in the last phase, the ordering rule and the parallel example. `(test-exempt: <reason>)` for a task with no testable behaviour. The last phase's "Run quickstart.md validation" becomes the acceptance run by someone other than the builder, recorded in `acceptance.md`. Notes add tick-in-the-landing-commit and `(deferred → <where>)`. | Constitution Article VI (tests first, independent acceptance); the gates' task format ([`check-plan-sync.sh`](../gates/check-plan-sync.sh)). |
@@ -219,6 +223,40 @@ adopted with `--profile cli`:
 | `specify init --here --force` again over those specs, then a third feature | the next spec is `003-third`; `check-spec-numbers.sh` "3 sequential"; `adopt.py --check` still 37 files; both overrides still resolve |
 
 No behaviour change the kit depends on. The live `claude -p` runs were not repeated.
+
+## Verified on 2026-12-01 (specify-cli 1.4.5)
+
+Upstream diff `v1.4.3...v1.4.5` (83 files, 41 commits, releases 1.4.4 and 1.4.5) touches nothing
+under `templates/` or `scripts/bash/`: the blobs of `templates/spec-template.md`,
+`tasks-template.md`, `constitution-template.md` and the LICENSE are the same at both tags. It
+changes the Python CLI (`src/specify_cli/`), `scripts/python/` and `extensions/git/` (UTF-8
+streams #5569, #5555, #5539; BOM tolerance #5557, #5562; `integration upgrade` exits
+non-zero with nothing installed #5526). Scratch git repositories, 1.4.3 and 1.4.5 side by side,
+each installed under its own `UV_TOOL_DIR`, this kit (1.6.4 content) copied in as `factory/` and
+adopted with `--profile cli`:
+
+| Check | Result |
+|---|---|
+| `specify init --here --force --non-interactive --integration claude` in an empty repository, 1.4.3 vs 1.4.5 | 30 files each. `diff -rq`: the 9 `speckit-*` skills differ only in `version: "1.4.3"` → `"1.4.5"`; outside `.claude/`, five JSON files (`init-options.json`, `integration.json`, `integrations/claude.manifest.json`, `integrations/speckit.manifest.json`, `workflows/workflow-registry.json`) |
+| `adopt.py --profile cli`, then init, then `adopt.py --check` | exit 0, 0, 0 on both; "39 file(s) match the manifest" |
+| `resolve-template.sh spec-template`, `tasks-template`, `constitution-template` (`--json`, `TEMPLATE_CONTENT`) compared in Python with the installed overrides; `specify preset resolve spec-template` | equal, byte for byte, on both versions; `(top layer from: project override)` and no further line: 1.4.5's hidden-layer report (#5560) only lists presets, and none is installed |
+| `create-new-feature.sh --json --short-name monthly-report "Monthly report"` | `001-monthly-report`; its `spec.md` starts with the override's frontmatter at line 1 |
+| `create-new-feature.sh --json "Quản lý khách hàng tiềm năng"` under `LC_ALL=en_US.UTF-8` | `002-quản-lý-khách`, the same shape as before |
+| The frontmatter, through PyYAML `safe_load` | parses; `approved_by` and `approved_on` are null |
+| `check-plan-sync.sh` on the unfilled copies | exit 1: placeholders reported |
+| … after filling `feature`, `epic`, `owner` in every spec | `check-plan-sync.sh`, `check-spec-approval.sh`, `check-spec-numbers.sh` exit 0, 2 specs |
+| `specify init --here --force` again over those specs, then another feature | the next number follows on (`003-third`); `check-spec-numbers.sh` "3 sequential"; `adopt.py --check` still 39 files |
+| `specify extension add github` on 1.4.5 | exit 0; installs `.claude/skills/speckit-github-taskstoissues`; `adopt.py --check` exit 0 |
+
+No behaviour change the kit depends on. The live `claude -p` runs were not repeated.
+
+**The worked example now cites fields (#5458, from 1.4.3).** The section below says
+`examples/todo-api` T001 restated its column constraints. Since kit 1.6.5 it cites
+`data-model.md` `tasks.id`, `tasks.workspace_id`, `tasks.title`, `tasks.done`,
+`tasks.created_at`, `tasks.updated_at` and the index `tasks_workspace_created` instead, the
+names the example's `data-model.md` uses. Checked by `grep`: each cited field and the index
+appear in `data-model.md`, and `CHECK (length` no longer appears in `tasks.md`.
+`/speckit-analyze` was not run on it.
 
 ## Verified on 2026-11-23 (specify-cli 1.4.3)
 

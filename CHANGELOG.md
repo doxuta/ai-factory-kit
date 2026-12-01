@@ -3,6 +3,38 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-01 — v1.6.5 (Spec Kit 1.4.5)
+
+A patch release: the tested Spec Kit moves from 1.4.3 to **1.4.5** (released 2026-11-25, on
+PyPI; 1.4.4 came out on 2026-11-23), and the install line becomes
+`uv tool install specify-cli==1.4.5`. Nothing the kit installs or overrides changed upstream.
+
+- Every scripted check in `speckit/README.md` re-run on 1.4.5 beside 1.4.3 in scratch
+  repositories: all green. The three overrides resolve byte-identical; `adopt.py --check` "39
+  file(s) match the manifest" before and after `specify init --force`; the `github` extension
+  still installs `/speckit-github-taskstoissues` with `--check` green. Results in
+  [Verified on 2026-12-01](speckit/README.md#verified-on-2026-12-01-specify-cli-145).
+- `.claude/` between the two versions differs only in the 9 `speckit-*` skills' `version:` line.
+- 1.4.5's `specify preset resolve` reports preset layers a project override hides (#5560). The
+  kit installs no preset, so the output is unchanged; `speckit/README.md` says what the line
+  looks like when a preset is installed.
+- `examples/todo-api` T001 no longer restates its column constraints: it cites `data-model.md`
+  `tasks.id`, `tasks.workspace_id`, `tasks.title`, `tasks.done`, `tasks.created_at`,
+  `tasks.updated_at` and the index `tasks_workspace_created`, the shape `/speckit-tasks` has
+  written since 1.4.3 (#5458) and `/speckit-analyze` checks. The 2026-11-23 Verified section
+  had named this as a gap; the new section records the change. `/speckit-analyze` was not run
+  on the example.
+- `bin/adopt.py` `TESTED_SPECKIT` is `1.4.5`, so its `Next:` list prints the new install line.
+- Files: `speckit/README.md`, `bin/adopt.py`, `THIRD_PARTY_NOTICES.md` (checked at tag `v1.4.5`;
+  templates and LICENSE have the same blobs as at `v1.4.3`), `model/SPEC-FLOW.md`,
+  `model/PHASE-0.md`, `sync/DAILY-SYNC.md`, `AI-ONBOARDING.md`, `constitution/constitution-template.md`,
+  `examples/todo-api/specs/002-task-crud/tasks.md`, `VERSION`, `harness/.claude-plugin/plugin.json`,
+  and the version lines and Proof rows in `README.md` and `README.vi.md`.
+- Not repeated: the two live `claude -p` runs from 2026-09-29.
+
+Adopters — action required: none. Moving to 1.4.5 is optional (1.4.3 still works with this kit);
+if you move, follow "Upgrade Spec Kit" in [DAILY-SYNC](sync/DAILY-SYNC.md).
+
 ## 2026-11-23 — v1.6.4 (Spec Kit 1.4.3)
 
 A patch release: the tested Spec Kit moves from 1.4.0 to **1.4.3** (released 2026-11-19, on
