@@ -3,6 +3,35 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-07 — v1.6.6 (Spec Kit 1.4.8)
+
+A patch release: the tested Spec Kit moves from 1.4.5 to **1.4.8** (1.4.6 on 2026-12-01, 1.4.7 on
+2026-12-02, 1.4.8 on 2026-12-04, all on PyPI), and the install line becomes
+`uv tool install specify-cli==1.4.8`. The templates the kit overrides did not change upstream.
+
+- Every scripted check in `speckit/README.md` re-run on 1.4.8 beside 1.4.5 in scratch
+  repositories: all green. The three overrides resolve byte-identical; `adopt.py --check` "39
+  file(s) match the manifest" before and after `specify init --force`; the `github` extension
+  still installs `/speckit-github-taskstoissues` with `--check` green. Results in
+  [Verified on 2026-12-07](speckit/README.md#verified-on-2026-12-07-specify-cli-148).
+- **What an adopter will see:** since 1.4.6, `create-new-feature.sh` and `setup-plan.sh` replace
+  `[DATE]` with today's date (#5608). A new spec made from the kit's override now has
+  `**Created**: <today>` on line 28 instead of the placeholder; the rest is the override, byte for
+  byte. No gate reads that line.
+- Unlike the last three bumps, `scripts/bash/` changed: the two scripts above and `common.sh`
+  (UTF-8 `feature.json`, #5594); `markdown_sections.py` changed too (#5683, #5609/#5660, #5586).
+  The kit calls none of them beyond what the checks above exercise.
+- `bin/adopt.py` `TESTED_SPECKIT` is `1.4.8`, so its `Next:` list prints the new install line.
+- Files: `speckit/README.md`, `bin/adopt.py`, `THIRD_PARTY_NOTICES.md` (checked at tag `v1.4.8`;
+  templates and LICENSE have the same blobs as at `v1.4.5`), `model/SPEC-FLOW.md`,
+  `model/PHASE-0.md`, `sync/DAILY-SYNC.md`, `AI-ONBOARDING.md`, `constitution/constitution-template.md`,
+  `VERSION`, `harness/.claude-plugin/plugin.json`, and the version lines and Proof rows in
+  `README.md` and `README.vi.md`.
+- Not repeated: the two live `claude -p` runs from 2026-09-29.
+
+Adopters — action required: none. Moving to 1.4.8 is optional (1.4.5 still works with this kit);
+if you move, follow "Upgrade Spec Kit" in [DAILY-SYNC](sync/DAILY-SYNC.md).
+
 ## 2026-12-01 — v1.6.5 (Spec Kit 1.4.5)
 
 A patch release: the tested Spec Kit moves from 1.4.3 to **1.4.5** (released 2026-11-25, on

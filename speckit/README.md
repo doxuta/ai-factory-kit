@@ -8,20 +8,21 @@
 
 # Spec Kit template overrides
 
-**Tested with specify-cli 1.4.5** (github/spec-kit tag `v1.4.5`, on PyPI). Every claim below was
+**Tested with specify-cli 1.4.8** (github/spec-kit tag `v1.4.8`, on PyPI). Every claim below was
 checked against 1.0.12 on 2026-09-29, and the scripted ones again against 1.1.0 on 2026-10-07,
 1.2.1 on 2026-10-17 ([Verified on 2026-10-17](#verified-on-2026-10-17-specify-cli-121)), 1.2.5
 on 2026-10-29 ([Verified on 2026-10-29](#verified-on-2026-10-29-specify-cli-125)), 1.3.2 on
 2026-11-09 ([Verified on 2026-11-09](#verified-on-2026-11-09-specify-cli-132)), 1.4.0 on 2026-11-16
 ([Verified on 2026-11-16](#verified-on-2026-11-16-specify-cli-140)), 1.4.3 on 2026-11-23
-([Verified on 2026-11-23](#verified-on-2026-11-23-specify-cli-143)) and 1.4.5 on 2026-12-01
-([Verified on 2026-12-01](#verified-on-2026-12-01-specify-cli-145)); the two live
+([Verified on 2026-11-23](#verified-on-2026-11-23-specify-cli-143)), 1.4.5 on 2026-12-01
+([Verified on 2026-12-01](#verified-on-2026-12-01-specify-cli-145)) and 1.4.8 on 2026-12-07
+([Verified on 2026-12-07](#verified-on-2026-12-07-specify-cli-148)); the two live
 `claude -p` runs were not repeated. For another version, check them again
 ([Keeping them current](#keeping-them-current)).
 
 ## Why the kit overrides Spec Kit's templates
 
-Spec Kit 1.0.12 through 1.4.5 find each template through a stack, highest first
+Spec Kit 1.0.12 through 1.4.8 find each template through a stack, highest first
 (`.specify/scripts/bash/common.sh`, `resolve_template`):
 
 1. `.specify/templates/overrides/<name>.md` — the project's overrides
@@ -55,7 +56,7 @@ nothing more than before.
 
 ## What each override changes
 
-| Installed as | Kit source | Changes from Spec Kit 1.0.12 (the same text in 1.1.0, 1.2.1, 1.2.5, 1.3.2, 1.4.0, 1.4.3 and 1.4.5) | Why |
+| Installed as | Kit source | Changes from Spec Kit 1.0.12 (the same text in 1.1.0, 1.2.1, 1.2.5, 1.3.2, 1.4.0, 1.4.3, 1.4.5 and 1.4.8) | Why |
 |---|---|---|---|
 | `.specify/templates/overrides/spec-template.md` | [`overrides/spec-template.md`](overrides/spec-template.md) | Frontmatter at line 1: `feature`, `status: draft`, `epic`, `owner`, `approved_by`, `approved_on`, as placeholders. The body line `**Status**: Draft` is removed. One `**Tests**: required …` line under "User Scenarios & Testing". Everything else is upstream text. | The gates read the frontmatter ([SPEC-FLOW](../model/SPEC-FLOW.md)); one status field, not two; `/speckit-tasks` writes test tasks when "explicitly requested in the feature specification", and that line is the request. |
 | `.specify/templates/overrides/tasks-template.md` | [`overrides/tasks-template.md`](overrides/tasks-template.md) | Tests REQUIRED instead of optional: the "Tests" line, the three "Tests for User Story N" headings, the unit-test task in the last phase, the ordering rule and the parallel example. `(test-exempt: <reason>)` for a task with no testable behaviour. The last phase's "Run quickstart.md validation" becomes the acceptance run by someone other than the builder, recorded in `acceptance.md`. Notes add tick-in-the-landing-commit and `(deferred → <where>)`. | Constitution Article VI (tests first, independent acceptance); the gates' task format ([`check-plan-sync.sh`](../gates/check-plan-sync.sh)). |
@@ -223,6 +224,38 @@ adopted with `--profile cli`:
 | `specify init --here --force` again over those specs, then a third feature | the next spec is `003-third`; `check-spec-numbers.sh` "3 sequential"; `adopt.py --check` still 37 files; both overrides still resolve |
 
 No behaviour change the kit depends on. The live `claude -p` runs were not repeated.
+
+## Verified on 2026-12-07 (specify-cli 1.4.8)
+
+Upstream diff `v1.4.5...v1.4.8` (151 files, 62 commits, releases 1.4.6 to 1.4.8) touches nothing
+under `templates/`: the blobs of `templates/spec-template.md`, `tasks-template.md`,
+`constitution-template.md` and the LICENSE are the same at both tags. Unlike the last three
+bumps it changes three files under `scripts/bash/`: `create-new-feature.sh` and `setup-plan.sh`
+now replace a literal `[DATE]` in the new file with today's date (#5608, 1.4.6), and `common.sh`
+writes `feature.json` as UTF-8 bytes (#5594). The bundled `markdown_sections.py` now skips HTML
+comment blocks, tolerates trailing whitespace after `---` and keeps the next heading on its own
+line after `replace-section` (#5683, #5609/#5660, #5586); the kit installs no preset and nothing
+in it calls that script. Scratch git repositories, 1.4.5 and 1.4.8 side by side, each installed
+under its own `UV_TOOL_DIR`, this kit (1.6.5 content) copied in as `factory/` and adopted with
+`--profile cli`:
+
+| Check | Result |
+|---|---|
+| `specify init --here --force --non-interactive --integration claude --ignore-agent-tools` in an empty repository, 1.4.5 vs 1.4.8 | 30 files each. `diff -rq`: the 9 `speckit-*` skills differ only in `version: "1.4.5"` → `"1.4.8"`; outside `.claude/`, the same five JSON files as before plus `common.sh`, `create-new-feature.sh`, `setup-plan.sh` and `markdown_sections.py` |
+| `adopt.py --profile cli`, then init, then `adopt.py --check` | exit 0, 0, 0 on both; "39 file(s) match the manifest" |
+| `resolve-template.sh spec-template`, `tasks-template`, `constitution-template` (`--json`, `TEMPLATE_CONTENT`) compared in Python with the installed overrides; `specify preset resolve spec-template` | equal, byte for byte, on both versions; `(top layer from: project override)` |
+| `create-new-feature.sh --json --short-name monthly-report "Monthly report"` | `001-monthly-report`; its `spec.md` starts with the override's frontmatter at line 1. **New in 1.4.8:** `grep -c '\[DATE\]'` gives 0 (1 on 1.4.5), and `diff` against the override shows one line, 28: `**Created**: [DATE]` → `**Created**: 2026-12-07` |
+| `create-new-feature.sh --json "Quản lý khách hàng tiềm năng"` under `LC_ALL=en_US.UTF-8` | `002-quản-lý-khách`, the same shape as before |
+| The frontmatter, through PyYAML `safe_load` | parses; `approved_by` and `approved_on` are null |
+| `check-plan-sync.sh` on the unfilled copies | exit 1: placeholders reported |
+| … after filling `feature`, `epic`, `owner` in every spec | `check-plan-sync.sh`, `check-spec-approval.sh`, `check-spec-numbers.sh` exit 0 |
+| `specify init --here --force` again over those specs, then another feature | the next number follows on (`003-third`); `check-spec-numbers.sh` "3 sequential"; `adopt.py --check` still 39 files |
+| `specify extension add github` on 1.4.8 | exit 0; installs `.claude/skills/speckit-github-taskstoissues`; `adopt.py --check` exit 0 |
+
+**One change an adopter will see.** A spec created on 1.4.6 or later carries its creation date on
+the `**Created**:` line instead of the `[DATE]` placeholder, with the kit's override in place;
+the rest of the file is still the override, byte for byte. No gate reads that line (checked by
+`grep` over `gates/`), so nothing in the kit changes. The live `claude -p` runs were not repeated.
 
 ## Verified on 2026-12-01 (specify-cli 1.4.5)
 
