@@ -201,7 +201,7 @@ findings by hand. See [`../harness/agents/tech-lead-review.md`](../harness/agent
   no gate. Measured: this kit's guardrail passed 127/127 of its own cases while interrupting one
   in eight of 6,638 real commands, 85% of it from three over-broad rules of its own. Replay a
   real corpus through any gate that interrupts a human, and treat the false-positive rate as a
-  safety number. Since 1.4.0 the guard's own test enforces it: 395 ordinary commands in
+  safety number. Since 1.4.0 the guard's own test enforces it: 399 ordinary commands in
   `careful-corpus.txt` must pass uninterrupted, so a rule that starts crying wolf fails the
   build instead of a user's patience.
 - **A hook does not run in your shell's environment.** Measured with git 2.43: committing from a

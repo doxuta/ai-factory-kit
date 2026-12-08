@@ -112,6 +112,7 @@ means printing `{}`.
 | Tier | Shapes |
 |---|---|
 | `deny` — nothing undoes it | recursive delete (`rm -r`, `find -delete` without a filter, `Remove-Item -Recurse`, `rd /s`, `rsync --delete`) of `/`, `$HOME`, any directory above `$HOME`, `/home` / `/Users` / `C:\Users\<name>`, or everything in one of them (`~/*`, `"$DIR/"*` with `DIR` unset); force-push (flag or `+refspec`, with or without `--force-with-lease` beside it — plain force defeats the lease) or delete (`:main`, `--delete`, `gh api -X DELETE …/refs/heads/main`) of a protected branch, `--mirror`, `--force --all`, and a force-push whose branch cannot be named (detached or unborn `HEAD`, `$VAR`, `$(…)`); raw block-device writes (`dd of=/dev/sda`, `> /dev/disk4`, `mkfs`/`wipefs -a`/`blkdiscard`/`sgdisk --zap-all` on a device, `diskutil eraseDisk`); eFuse burns (`espefuse burn_*`, `idf.py efuse-burn`); recursive delete of `.git`, `.specify` or `.specify/memory` in a repository with **no remote**, and of the project directory itself; every write, move, link, delete, `chmod`, `git update-index --chmod`/`--cacheinfo` or `git checkout/restore/rm` of a guarded file (next section) |
+| `deny` — blind, not destructive (F49) | a deploy or a publish reached through an unbroken `&&` chain from a pipeline that piped a test run onward: `go test ./... \| tail -5 && ./deploy.sh`, `npm test \| tee log && npm run deploy`, `pytest \| tail && fly deploy`, `cargo test \| grep … && cargo publish`. `&&` reads the pipe's LAST stage, so the deploy runs on a red suite (measured 2026-11-04: 1 failing test, exit 0, deployed). Silent when the command mentions `pipefail` or `PIPESTATUS`. Deny rather than ask because an unattended session auto-approves ask (above), and complying costs one keyword: `set -o pipefail;` |
 | `ask` — destructive but recoverable, or unreadable | `rm -r` outside the safe list · SQL `DROP`/`TRUNCATE`/`DELETE`/`UPDATE` without `WHERE` through a DB client, including warehouses (`bq`, `snowsql`, `duckdb`, `spark-sql`, `clickhouse-client`, …) · ORM resets (`prisma migrate reset`, `rails db:drop`, `manage.py flush`, `artisan migrate:fresh`, `redis-cli FLUSHALL`, `dropdb`, …) · migrate down · cloud and IaC teardown (`terraform`/`tofu`/`pulumi`/`cdk destroy`, `apply -destroy`, `state rm`, `helm uninstall`, `kubectl delete`, `aws s3 rm --recursive`, `aws … delete-*`, `gcloud … delete`, `az … delete`) · flash erase (`esptool erase_flash`, `st-flash erase`, `nrfjprog --eraseall`) · publish and unpublish (`npm publish`/`unpublish`, `cargo publish`/`yank`, `twine upload`, `gh release delete`, …) · `git commit/push --no-verify`, `commit -n`, `git config core.hooksPath`, `git -c`/`--config-env core.hooksPath=…`, an `include.path` set the same ways, `git config --remove-section`/`--rename-section core` and `git config --edit`, `update-index --assume-unchanged`/`--skip-worktree` on a gate file, and any edit, move or delete of git's hook wiring (`.git/config`, `.git/hooks/*`) · edits, moves and deletes of the CI job `adopt.py --ci github` installs (`.github/workflows/factory-gates.yml`), and of a directory holding it (`git rm -r .github`, `mv .github/workflows …`, `git restore --source=… .github`) · `adopt.py --upgrade` · `reset --hard` · `checkout/restore .` · `clean -f` · `branch -D` · `--force-with-lease` alone, and force-push to other branches · `sed -i` / `perl -i` · compose `down -v` · edits to gate configuration (`gates/*.conf`, `gates/orphan-allowlist.txt`) and creating a **new** `gates/check-*` script · writes to a dot-entry in `$HOME` or a system path (`/etc`, `/usr`, …) · anything piped into a shell that is not a readable literal · a command name built at runtime · a command over 256 K characters |
 | pass | everything else — printed as `{}`, so the host's own permission flow decides |
 
@@ -311,6 +312,14 @@ Per [GATES](../../../gates/GATES.md) §4, a gate says what it cannot see, in its
   change what is committed without naming a guarded path as a path. `git update-index
   --chmod=-x`/`--cacheinfo` on a guarded path is denied and `--index-info` asks; the rest pass.
   CI runs the committed chain, and `adopt.py --check` fails while the CI job is gone.
+- **A masked test exit that gates anything but a named deploy (F49).** The rule knows a fixed
+  list of test runners (`go`/`cargo`/`make`/`dotnet`/`mvn`/`gradle test`, `npm`/`pnpm`/`yarn`/`bun
+  test`, `pytest`, `python -m pytest`, `jest`, `vitest`, `mocha`, `phpunit`, `rspec`) and calls a
+  command a deploy when one of its first three words contains `deploy`, or when it is a publish
+  this guard already asks on. `make release`, `kubectl apply`, `git push`, `if … | tail; then
+  deploy; fi`, a deploy after `;` (it runs whatever the tests did) and PowerShell pipelines pass.
+  Add your own deploy command through `extra_deny`. Any `pipefail` in the command, even one that
+  does not apply to the pipe, silences the rule.
 - **A session started below the project root.** Claude Code reads the shared
   `.claude/settings.json` from the session's primary working directory (its settings docs, read
   2026-09-29; not observed live), so a session opened in a monorepo package runs without the
@@ -319,10 +328,10 @@ Per [GATES](../../../gates/GATES.md) §4, a gate says what it cannot see, in its
 ## Verification — two steps, and step 2 is the one that was skipped
 
 ```bash
-bash .claude/hooks/check-careful.test.sh   # step 1: passed 747, failed 0
+bash .claude/hooks/check-careful.test.sh   # step 1: passed 766, failed 0
 ```
 
-(Before `--register-guard` it reads 711 and prints `SKIP` for the wiring checks, which test the
+(Before `--register-guard` it reads 755 — 740 with no `factory/` next to it — and prints `SKIP` for the wiring checks, which test the
 registered command in `.claude/settings.json`: intact, broken, empty, printing no decision, and
 missing. It also loads every `careful.json` stanza in `factory/model/ARCHETYPES.md` and checks
 the CLI stanza's tag rule; with no `factory/` there it prints `SKIP` for that too.)

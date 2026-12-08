@@ -3,6 +3,38 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-08 — v1.6.7 (the guard denies a deploy gated on a masked test exit)
+
+A patch release for the `careful` guard. `go test ./... | tail -5 && ./deploy.sh` deploys a red
+suite: `&&` reads the exit status of the pipe's last stage, and `tail` succeeds. That happened on
+2026-11-04 (a run with 1 failing test reported exit 0, and the same command deployed). v1.6.6
+passed the command silently.
+
+- **New deny (F49):** a deploy or a publish reached through an unbroken `&&` chain from a
+  pipeline that piped a test run onward. Silent when the command mentions `pipefail` or
+  `PIPESTATUS`, including `bash -o pipefail -c '…'`. Deny, not ask: an unattended session
+  auto-approves ask, and the fix is one keyword. It guards a blind command rather than a
+  destructive one, so the tier table gives it its own row.
+- Proof: 19 new rows in `check-careful.test.sh`. On v1.6.6, 7 of the 9 deploy shapes passed and
+  2 asked (`cargo publish`, `npm publish`); on v1.6.7 all 9 are denied and the 10 controls stay
+  silent. Two mutations of the new rule (count `;` as a gate; treat any piped command as a test
+  run) each turned a control row red. Four ordinary piped test runs joined the corpus: 399
+  commands, 0 interrupted. Guard table 766 passed; the 9 suites 1,511 checks, 0 failed (macOS).
+- What it still cannot see is listed in the guard's "What it is blind to": a fixed list of test
+  runners, a deploy named by the word `deploy` or a publish the guard knows, nothing after `;`,
+  no `if … | tail; then`, no PowerShell. Add your own deploy command through `extra_deny`.
+- **Corrected:** the guard's Verification section said the table reads 711 before
+  `--register-guard`. v1.6.6 read 736 (721 with no `factory/` next to it); v1.6.7 reads 755
+  (740).
+- Files: `harness/skills/careful/hooks/check-careful.py`, `check-careful.test.sh`,
+  `careful-corpus.txt`, `harness/skills/careful/SKILL.md`, `gates/GATES.md`, the version lines
+  and Proof rows in `README.md` and `README.vi.md`, `VERSION`, `harness/.claude-plugin/plugin.json`,
+  `constitution/constitution-template.md`, `model/SPEC-FLOW.md`, `sync/DAILY-SYNC.md`.
+
+Adopters — action required: `python3 factory/bin/adopt.py --upgrade` (a human runs it; the guard
+asks), then `bash .claude/hooks/check-careful.test.sh`. Until then `adopt.py --check` fails,
+because the installed matcher differs from the kit's.
+
 ## 2026-12-07 — v1.6.6 (Spec Kit 1.4.8)
 
 A patch release: the tested Spec Kit moves from 1.4.5 to **1.4.8** (1.4.6 on 2026-12-01, 1.4.7 on
