@@ -597,6 +597,30 @@ check allow 'cargo publish --dry-run'
 check allow 'gh release create v1.0.0 --notes x'
 check allow 'gh pr create --fill'
 
+section "a deploy gated on a test run whose exit status a pipe hides (F49)"
+# Scar (2026-11-04): a test run piped into `tail` reported exit 0 with 1 failing test, and the
+# same command deployed. `&&` reads the status of the pipeline's LAST stage. Deny, not ask: an
+# unattended session auto-approves ask (lesson 2), and the fix is one keyword.
+check deny  'go test ./... | tail -5 && ./deploy.sh'
+check deny  'npm test 2>&1 | tee test.log && npm run deploy'
+check deny  'pytest -q | tail -3 && fly deploy'
+check deny  'go test ./... | tail -5 && echo ok && ./deploy.sh'
+check deny  'cargo test | grep -v Compiling && cargo publish'
+check deny  'python -m pytest | tail && make deploy'
+check deny  'cd app && go test ./... | tail -5 && ./scripts/deploy-prod.sh'
+check allow 'set -o pipefail; go test ./... | tail -5 && ./deploy.sh'
+check allow 'set -euo pipefail; go test ./... | tail -5 && ./deploy.sh'
+check allow "bash -o pipefail -c 'go test ./... | tail -5 && ./deploy.sh'"
+check deny  "bash -c 'go test ./... | tail -5 && ./deploy.sh'"
+check deny  'go test ./... | tail -5 && npm publish'
+check allow 'go test ./... > test.log 2>&1; echo exit=$?'
+check allow 'go test ./... && ./deploy.sh'
+check allow 'go test ./... | tail -5 && echo done'
+check allow 'go test ./... | tail -5; ./deploy.sh'   # not caught: see SKILL.md, F49 limits
+check allow 'go test ./... | tail -5 && [ "${PIPESTATUS[0]}" -eq 0 ] && ./deploy.sh'
+check allow 'cat cases.txt | go test ./... && ./deploy.sh'
+check allow 'go build ./... | tail && ./deploy.sh'
+
 section "the gate chain's git hook: skipping or rewiring it asks (F22)"
 check ask 'git commit --no-verify -m x'
 check ask 'git commit -n -m x'

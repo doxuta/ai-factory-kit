@@ -100,6 +100,10 @@ rm -rf node_modules && npm install
 rm -rf .next && npm run build
 rm -rf dist build coverage
 npm run build 2>&1 | tee build.log
+npm test 2>&1 | tee test.log
+go test ./... 2>&1 | tail -20
+pytest -q | tail -5 && echo "see above"
+set -o pipefail; go test ./... | tail -5 && ./deploy.sh
 npx turbo run build --filter=web
 npx nx run-many -t test
 rm -rf .turbo .nx

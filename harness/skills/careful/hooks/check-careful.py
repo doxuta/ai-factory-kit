@@ -482,7 +482,7 @@ def _word(text, opaque):
 
 
 class Seg(object):
-    __slots__ = ("words", "redirs", "text", "piped", "bodies", "subs", "herestrings")
+    __slots__ = ("words", "redirs", "text", "piped", "bodies", "subs", "herestrings", "joiner")
 
     def __init__(self, piped=False):
         self.words = []          # [W]
@@ -492,6 +492,7 @@ class Seg(object):
         self.bodies = []         # heredoc bodies feeding stdin
         self.subs = []           # source of substitutions ($(...), `...`, <(...)) to inspect
         self.herestrings = []    # <<< words
+        self.joiner = None       # the operator that ended this segment: && || ; | |& & …
 
 
 def _kw_at(s, j, kw):
@@ -606,6 +607,7 @@ class BashLexer(object):
         self.redir = None
         self.seg.text = self.s[self.start:i]
         sg = self.seg
+        sg.joiner = self.s[i:nxt]
         if sg.words or sg.redirs or sg.subs or sg.herestrings or sg.bodies:
             self.segs.append(sg)
         self.seg = Seg(piped)
@@ -867,6 +869,7 @@ class PwshLexer(object):
         self.redir = None
         self.seg.text = self.s[self.start:i]
         sg = self.seg
+        sg.joiner = self.s[i:nxt]
         if sg.words or sg.redirs or sg.subs or sg.bodies:
             self.segs.append(sg)
         self.seg, self.start = Seg(piped), nxt
@@ -2591,12 +2594,73 @@ def inspect_command(text, shell, ctx, depth=0):
                      "through it.")
     segs = (PwshLexer(text).run() if shell == "pwsh" else lex_bash(text))
     worst, prev = None, None
+    if shell == "bash":
+        worst = masked_test_gate(segs, text, ctx)
+        if worst:
+            return worst
     for seg in segs:
         worst = worse(worst, inspect_segment(seg, prev, shell, ctx, depth))
         if worst and worst[0] == DENY:
             return worst
         prev = seg
     return worst
+
+
+_WHOLE_COMMAND = [""]                  # the tool call's full command, set by decide()
+TEST_RUNNERS = {"pytest", "jest", "vitest", "mocha", "phpunit", "rspec"}
+PIPE_JOINERS = ("|", "|&")
+
+
+def _is_test_run(argv):
+    a = [str(x).lower() for x in argv]
+    a0 = base_name(a[0])
+    if a0 in TEST_RUNNERS:
+        return True
+    if a0 in ("go", "cargo", "make", "dotnet", "mvn", "gradle", "./gradlew") and "test" in a[1:2]:
+        return True
+    if a0 in ("npm", "pnpm", "yarn", "bun") and (a[1:2] == ["test"] or a[1:3] == ["run", "test"]):
+        return True
+    return a0.startswith("python") and a[1:3] == ["-m", "pytest"]
+
+
+def _is_deploy(argv, seg, ctx):
+    a0 = base_name(argv[0])
+    if a0 in ("echo", "printf", ":", "true", "test", "["):
+        return False
+    if any("deploy" in base_name(w) for w in argv[:3]):
+        return True
+    return rule_publish(argv, seg, ctx, a0) is not None
+
+
+def masked_test_gate(segs, text, ctx):
+    """F49: `go test ./... | tail -5 && ./deploy.sh` deploys a red suite.
+
+    `&&` reads the exit status of a pipeline's LAST stage, so a test run piped into tail, tee or
+    grep reports success whatever the tests did. Deny when such a pipeline gates a deploy or a
+    publish through an unbroken `&&` chain. Deny rather than ask: unattended sessions
+    auto-approve ask (lesson 2), and the fix is one keyword. Any mention of pipefail or
+    PIPESTATUS in the command reads as the status being handled.
+    ponytail: a fixed list of test runners and a name match on "deploy"; adopters add their own
+    deploy commands through extra_deny. Bash only; `;` after the pipeline is not a gate.
+    """
+    whole = text + _WHOLE_COMMAND[0]   # `bash -o pipefail -c '…'` sets it outside the inner text
+    if "pipefail" in whole or "PIPESTATUS" in whole or "pipestatus" in whole:
+        return None
+    argvs = [strip_wrappers(sg.words, ctx.child(), {"inner": [], "verdicts": []}) for sg in segs]
+    masked = False                      # inside a pipeline that piped a test run onward
+    gated = False                       # past a masked pipeline, still on its && chain
+    for sg, argv in zip(segs, argvs):
+        if gated and argv and _is_deploy(argv, sg, ctx):
+            return (DENY, "`%s` runs after a test run piped into another command: `&&` sees "
+                          "the exit status of the pipe's last stage, so a failing suite still "
+                          "deploys. Add `set -o pipefail;` in front, or run the tests in their "
+                          "own call and read the result first." % sg.text.strip())
+        if sg.joiner in PIPE_JOINERS:
+            masked = masked or bool(argv) and _is_test_run(argv)
+        else:
+            gated = (masked or gated) and sg.joiner == "&&"
+            masked = False
+    return None
 
 
 def inspect_segment(seg, prev, shell, ctx, depth):
@@ -3012,6 +3076,7 @@ def decide(payload, cfg=None, cfg_error=None):
     if not isinstance(cmd, str) or not cmd.strip():
         return "allow", None
     shell = SHELL_TOOLS.get(tool, "bash")
+    _WHOLE_COMMAND[0] = cmd
 
     oversize = len(cmd) > MAX_INSPECT
     verdict = inspect_command(cmd[:MAX_INSPECT] if oversize else cmd, shell, ctx)
