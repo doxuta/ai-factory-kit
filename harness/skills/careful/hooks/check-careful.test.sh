@@ -613,6 +613,10 @@ check allow 'set -euo pipefail; go test ./... | tail -5 && ./deploy.sh'
 check allow "bash -o pipefail -c 'go test ./... | tail -5 && ./deploy.sh'"
 check deny  "bash -c 'go test ./... | tail -5 && ./deploy.sh'"
 check deny  'go test ./... | tail -5 && npm publish'
+# v1.6.7 listed "./gradlew", but the runner name is compared after base_name() strips the path.
+check deny  './gradlew test | tail -5 && ./deploy.sh'
+check deny  './mvnw test | tail -5 && ./deploy.sh'
+check allow './gradlew build | tail -5 && ./deploy.sh'
 check allow 'go test ./... > test.log 2>&1; echo exit=$?'
 check allow 'go test ./... && ./deploy.sh'
 check allow 'go test ./... | tail -5 && echo done'

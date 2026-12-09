@@ -2616,7 +2616,7 @@ def _is_test_run(argv):
     a0 = base_name(a[0])
     if a0 in TEST_RUNNERS:
         return True
-    if a0 in ("go", "cargo", "make", "dotnet", "mvn", "gradle", "./gradlew") and "test" in a[1:2]:
+    if a0 in ("go", "cargo", "make", "dotnet", "mvn", "mvnw", "gradle", "gradlew") and "test" in a[1:2]:
         return True
     if a0 in ("npm", "pnpm", "yarn", "bun") and (a[1:2] == ["test"] or a[1:3] == ["run", "test"]):
         return True
