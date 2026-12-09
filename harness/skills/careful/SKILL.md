@@ -313,7 +313,7 @@ Per [GATES](../../../gates/GATES.md) §4, a gate says what it cannot see, in its
   --chmod=-x`/`--cacheinfo` on a guarded path is denied and `--index-info` asks; the rest pass.
   CI runs the committed chain, and `adopt.py --check` fails while the CI job is gone.
 - **A masked test exit that gates anything but a named deploy (F49).** The rule knows a fixed
-  list of test runners (`go`/`cargo`/`make`/`dotnet`/`mvn`/`gradle test`, `npm`/`pnpm`/`yarn`/`bun
+  list of test runners (`go`/`cargo`/`make`/`dotnet`/`mvn`/`gradle test`, the `./mvnw`/`./gradlew test` wrappers, `npm`/`pnpm`/`yarn`/`bun
   test`, `pytest`, `python -m pytest`, `jest`, `vitest`, `mocha`, `phpunit`, `rspec`) and calls a
   command a deploy when one of its first three words contains `deploy`, or when it is a publish
   this guard already asks on. `make release`, `kubectl apply`, `git push`, `if … | tail; then
@@ -328,10 +328,10 @@ Per [GATES](../../../gates/GATES.md) §4, a gate says what it cannot see, in its
 ## Verification — two steps, and step 2 is the one that was skipped
 
 ```bash
-bash .claude/hooks/check-careful.test.sh   # step 1: passed 766, failed 0
+bash .claude/hooks/check-careful.test.sh   # step 1: passed 769, failed 0
 ```
 
-(Before `--register-guard` it reads 755 — 740 with no `factory/` next to it — and prints `SKIP` for the wiring checks, which test the
+(Before `--register-guard` it reads 758 — 743 with no `factory/` next to it — and prints `SKIP` for the wiring checks, which test the
 registered command in `.claude/settings.json`: intact, broken, empty, printing no decision, and
 missing. It also loads every `careful.json` stanza in `factory/model/ARCHETYPES.md` and checks
 the CLI stanza's tag rule; with no `factory/` there it prints `SKIP` for that too.)

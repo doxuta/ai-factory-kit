@@ -3,6 +3,30 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-09 — v1.6.8 (the masked-exit rule sees `./gradlew` and `./mvnw`)
+
+A patch release for the `careful` guard, fixing a miss in v1.6.7's F49 rule found by a probe the
+evening it shipped. `./gradlew test | tail -5 && ./deploy.sh` was allowed: the rule listed
+`"./gradlew"`, but it compares the runner after `base_name()` strips the path, so the entry
+never matched. The same held for `./mvnw` (not listed at all).
+
+- **Fixed:** the runner list names the bare wrappers, `gradlew` and `mvnw`.
+- Proof: 3 new rows in `check-careful.test.sh`. On v1.6.7 the two deny rows failed (`passed 767,
+  failed 2`); on v1.6.8 the table reads 769/0. The control `./gradlew build | tail -5 &&
+  ./deploy.sh` stays silent on both. The 9 suites: 1,514 checks, 0 failed (macOS). In a scratch
+  project adopted with `--profile cli`, the installed table reads 758 before `--register-guard`
+  (743 with no `factory/` next to it); the guard's Verification section now says so.
+- Not repeated for this release: the live `claude -p` probes. The decision envelope is
+  unchanged; only which commands reach the deny changed.
+- Files: `harness/skills/careful/hooks/check-careful.py`, `check-careful.test.sh`,
+  `harness/skills/careful/SKILL.md`, the version lines and Proof rows in `README.md` and
+  `README.vi.md`, `VERSION`, `harness/.claude-plugin/plugin.json`,
+  `constitution/constitution-template.md`, `model/SPEC-FLOW.md`, `sync/DAILY-SYNC.md`.
+
+Adopters — action required: `python3 factory/bin/adopt.py --upgrade` (a human runs it; the guard
+asks), then `bash .claude/hooks/check-careful.test.sh`. Until then `adopt.py --check` fails,
+because the installed matcher differs from the kit's.
+
 ## 2026-12-08 — v1.6.7 (the guard denies a deploy gated on a masked test exit)
 
 A patch release for the `careful` guard. `go test ./... | tail -5 && ./deploy.sh` deploys a red
