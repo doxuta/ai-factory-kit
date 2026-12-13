@@ -3,6 +3,36 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-13 — v1.6.9 (Spec Kit 1.5.0)
+
+A patch release: the tested Spec Kit moves from 1.4.8 to **1.5.0** (1.4.9 on 2026-12-08, 1.5.0
+on 2026-12-09, both on PyPI), and the install line becomes `uv tool install specify-cli==1.5.0`.
+The templates the kit overrides did not change upstream.
+
+- Every scripted check in `speckit/README.md` re-run on 1.5.0 beside 1.4.8 in scratch
+  repositories: all green. The three overrides resolve byte-identical; `adopt.py --check` "39
+  file(s) match the manifest" before and after `specify init --force`; the `github` extension
+  still installs `/speckit-github-taskstoissues` with `--check` green. Results in
+  [Verified on 2026-12-13](speckit/README.md#verified-on-2026-12-13-specify-cli-150).
+- **What an adopter will see:** `/speckit-checklist` now refuses to run without `spec.md` (#5785);
+  it already refused without `plan.md`, measured on both versions. `model/SPEC-FLOW.md` says so,
+  and `model/PHASE-0.md` §10 no longer reads as if the checklist ran at the spec stage.
+- **Fixed: the quickstart pinned an old kit.** `README.md`, `README.vi.md` and `AI-ONBOARDING.md`
+  checked out `v1.6.3` (and `model/PHASE-0.md` `v1.4.2`) next to a `specify-cli==1.4.8` install
+  line; v1.6.3's `adopt.py` prints `specify-cli==1.4.0` in its `Next:` list, and its guard has
+  none of the rules added in v1.6.4 to v1.6.8. They now check out `v1.6.9`, the release that names `specify-cli==1.5.0`. The
+  upgrade example in AI-ONBOARDING §2.5 keeps its illustrative tag.
+- `bin/adopt.py` `TESTED_SPECKIT` is `1.5.0`, so its `Next:` list prints the new install line.
+- Files: `speckit/README.md`, `bin/adopt.py`, `THIRD_PARTY_NOTICES.md` (checked at tag `v1.5.0`;
+  templates and LICENSE have the same blobs as at `v1.4.8`), `model/SPEC-FLOW.md`,
+  `model/PHASE-0.md`, `sync/DAILY-SYNC.md`, `AI-ONBOARDING.md`, `constitution/constitution-template.md`,
+  `VERSION`, `harness/.claude-plugin/plugin.json`, and the version lines, quickstart and Proof rows in
+  `README.md` and `README.vi.md`.
+- Not repeated: the two live `claude -p` runs from 2026-09-29.
+
+Adopters — action required: none. Moving to 1.5.0 is optional (1.4.8 still works with this kit);
+if you move, follow "Upgrade Spec Kit" in [DAILY-SYNC](sync/DAILY-SYNC.md).
+
 ## 2026-12-09 — v1.6.8 (the masked-exit rule sees `./gradlew` and `./mvnw`)
 
 A patch release for the `careful` guard, fixing a miss in v1.6.7's F49 rule found by a probe the

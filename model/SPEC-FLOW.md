@@ -7,8 +7,8 @@
 # The Level-1 Spec Flow
 
 Built on [GitHub Spec Kit](https://github.com/github/spec-kit). Everything this file says about
-Spec Kit was checked against **specify-cli 1.2.1** and its scripted parts again against 1.2.5, 1.3.2, 1.4.0, 1.4.3, 1.4.5 and 1.4.8, the version
-kit 1.6.8 was tested with; install that version (`uv tool install specify-cli==1.4.8`, then
+Spec Kit was checked against **specify-cli 1.2.1** and its scripted parts again against 1.2.5, 1.3.2, 1.4.0, 1.4.3, 1.4.5, 1.4.8 and 1.5.0, the version
+kit 1.6.9 was tested with; install that version (`uv tool install specify-cli==1.5.0`, then
 `specify init --here --force --non-interactive --integration claude` — the full order is in
 [PHASE-0](PHASE-0.md) §2). Commands are written in Claude Code's form, `/speckit-<name>`; other
 hosts spell them differently ([HARNESS §7](../harness/HARNESS.md)).
@@ -45,7 +45,7 @@ flowchart LR
 | `/speckit-analyze` | nothing — a report | before implementing anything that is not small | read-only; a constitution conflict is CRITICAL |
 | `/speckit-implement` | code | after analyze is clean | TDD + [gate chain](../gates/GATES.md) per commit; it checks checklists, **not** approval |
 | `/speckit-converge` | appends a `## Phase N: Convergence` to `tasks.md` | after implement, when code may not match intent | never edits `spec.md` or `plan.md` |
-| `/speckit-checklist` | a checklist under `checklists/` | optional, after plan | requirement quality, not implementation progress |
+| `/speckit-checklist` | a checklist under `checklists/` | optional, after plan | requirement quality, not implementation progress; stops with an error when `plan.md` is missing, and since 1.5.0 also when `spec.md` is |
 | `/speckit-github-taskstoissues` | GitHub issues | optional | from the `github` extension (`specify extension add github`); only with a GitHub remote and the GitHub MCP server. The core `/speckit-taskstoissues` was deprecated in 1.2.1 and removed in 1.3.0 |
 
 Roles from [`../harness/agents/`](../harness/agents/) plug in around these:
