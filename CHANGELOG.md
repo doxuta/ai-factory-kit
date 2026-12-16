@@ -3,6 +3,35 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-16 — v1.6.10 (a test for the version pins in the docs)
+
+A patch release: `bin/pins.test.sh` fails when a doc tells an adopter to install a kit or a Spec
+Kit other than the one this release ships. From v1.6.4 to v1.6.8 the quickstarts pinned an older
+kit next to a newer `specify-cli==` line, and every gate stayed green because only
+`plugin.json` was compared with `VERSION`.
+
+- The test scans every tracked `*.md` except this file, not a list of files: `checkout vX.Y.Z`
+  and `--branch vX.Y.Z` must equal `VERSION`; `specify-cli==X.Y.Z` must equal `TESTED_SPECKIT`
+  in `bin/adopt.py`; and the sentences that state the current pair (README, README.vi, the
+  constitution template, SPEC-FLOW, DAILY-SYNC, speckit/README, THIRD_PARTY_NOTICES,
+  AI-ONBOARDING, PHASE-0) are checked half by half. `## Verified on` sections are history and
+  skipped; one literal in DAILY-SYNC is excluded with its reason. Each pattern must match a
+  minimum number of times, so a reworded sentence or a broken regex fails instead of checking
+  nothing. CI already runs every tracked `*.test.sh`.
+- **Fixed: two more stale pins v1.6.9 missed.** Run on v1.6.9, the test failed on three lines:
+  `sync/DAILY-SYNC.md` "Pin a release tag" and "Upgrade the kit" still checked out `v1.4.2`,
+  and AI-ONBOARDING §2.5 `v1.6.1`. The pin example now checks out `v1.6.10`; the two upgrade
+  examples say `v<new tag>`. This reverses v1.6.9's note that §2.5 "keeps its illustrative tag":
+  a literal there points backwards from the tag the same file pins.
+- `specify-cli 1.5.0 declares Requires-Python >=3.11` (AI-ONBOARDING, PHASE-0) is pinned too: a
+  new Spec Kit may raise its Python floor, so a bump has to re-read that claim.
+- Files: `bin/pins.test.sh` (new), `AI-ONBOARDING.md`, `sync/DAILY-SYNC.md`, and every current
+  pin moved to 1.6.10: `VERSION`, `harness/.claude-plugin/plugin.json`, `README.md`,
+  `README.vi.md`, `model/PHASE-0.md`, `model/SPEC-FLOW.md`, `constitution/constitution-template.md`.
+
+Adopters — action required: none. A constitution copied from the template still names the kit
+it was adopted with; that line is yours and the kit does not check it.
+
 ## 2026-12-13 — v1.6.9 (Spec Kit 1.5.0)
 
 A patch release: the tested Spec Kit moves from 1.4.8 to **1.5.0** (1.4.9 on 2026-12-08, 1.5.0
