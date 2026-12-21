@@ -111,11 +111,34 @@ DEFAULT_SAFE_DIRS = [
 CONFIG_KEYS = ("protected_branches", "db_clients", "safe_dirs", "extra_ask", "extra_deny")
 
 
+def client_value(v):
+    """(name, error) for a db_clients value: the form base_name() gives a word of the command.
+
+    Only a bare command name can match, so whitespace or a glob is an error, not a dead rule.
+    """
+    name = base_name(v)
+    if not name or re.search(r"[\s*?\[]", v):
+        return None, "is not one command name: write mydbcli, with no arguments, spaces or globs"
+    return name, None
+
+
+def branch_value(v):
+    """(pattern, error) for a protected_branches value: the form protected() gives a branch."""
+    b = strip_heads(v)
+    if b.startswith("origin/"):          # legal in git, but in practice always the remote's name
+        return None, "names the remote: write %s" % (b[len("origin/"):] or "the branch")
+    # What git forbids in a branch name cannot be in one: a regex (^release/.*$) lands here.
+    if re.search(r"[\s^~:\\]", b) or any(not c or c.startswith(".") for c in b.split("/")):
+        return None, "cannot match a branch name: write an fnmatch pattern such as release/*"
+    return b, None
+
+
 def load_config(path=CONFIG_PATH):
     """(config, error). Missing file -> defaults, no error. Anything malformed -> an error string.
 
     Unknown keys are an error too: a typo such as "extra_denny" would otherwise switch a rule
-    off without a word, which is the failure this whole file exists to prevent.
+    off without a word, which is the failure this whole file exists to prevent. So is a client or
+    branch value that can never match (client_value, branch_value).
     """
     cfg = {
         "protected_branches": list(DEFAULT_PROTECTED_BRANCHES),
@@ -149,8 +172,15 @@ def load_config(path=CONFIG_PATH):
                 except re.error as exc:
                     return cfg, "careful.json %s has a bad regex %r (%s)" % (key, rx, exc)
             cfg[key] = compiled
-        elif key == "db_clients":
-            cfg[key] |= {v.lower() for v in val}
+        elif key in ("db_clients", "protected_branches"):
+            for v in val:
+                got, why = (client_value if key == "db_clients" else branch_value)(v)
+                if why:
+                    return cfg, "careful.json %s value %r %s" % (key, v, why)
+                if key == "db_clients":
+                    cfg[key].add(got)
+                else:
+                    cfg[key].append(got)
         else:
             cfg[key] = cfg[key] + val
     return cfg, None
@@ -1500,11 +1530,15 @@ def record_assign(name, value, ctx, findings):
 # ---------------------------------------------------------------------------------------------
 # Rules
 # ---------------------------------------------------------------------------------------------
-def protected(branch, ctx):
-    b = branch
+def strip_heads(b):
     for pre in ("refs/heads/", "heads/"):
         if b.startswith(pre):
             b = b[len(pre):]
+    return b
+
+
+def protected(branch, ctx):
+    b = strip_heads(branch)
     return any(fnmatch.fnmatchcase(b, pat) for pat in ctx.cfg["protected_branches"])
 
 

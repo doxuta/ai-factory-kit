@@ -55,14 +55,15 @@ the kit's copy: since 1.4.0 `careful.json` is the only place a project's rules g
 
    | Key | Effect | Example |
    |---|---|---|
-   | `protected_branches` | force-push or delete → **deny**; fnmatch patterns | `["develop", "release/*"]` |
-   | `db_clients` | commands that execute SQL; DROP/TRUNCATE/unbounded DELETE through them → ask | `["mydb-cli"]` |
+   | `protected_branches` | force-push or delete → **deny**; fnmatch patterns on the branch name, without the remote | `["develop", "release/*"]` |
+   | `db_clients` | names of commands that execute SQL (no arguments, no globs); DROP/TRUNCATE/unbounded DELETE through them → ask | `["mydb-cli"]` |
    | `safe_dirs` | relative dirs (fnmatch) whose recursive delete is routine and regenerated → silent; `~/` entries are home-anchored | `["obj", "Library"]` |
    | `extra_ask` | Python regexes matched against each shell segment as written → ask | `["\\bmake\\s+deploy\\b"]` |
    | `extra_deny` | the same → **deny** | `["\\bterraform\\s+destroy\\b.*\\bprod\\b"]` |
 
    What to add per archetype: [ARCHETYPES](../../../model/ARCHETYPES.md). Anything malformed —
-   invalid JSON, an unknown key (`extra_denny`), a regex that does not compile — is **not**
+   invalid JSON, an unknown key (`extra_denny`), a regex that does not compile, a client or
+   branch value that can never match (`"mydb-cli --host x"`, `"origin/release/*"`) — is **not**
    ignored: every shell command that would have passed gets `ask`, naming the error; deny
    stays deny. A typo that quietly switched a rule off is the failure this file exists to end.
 3. Check it: `python3 .claude/hooks/check-careful.py --check-config`, then
@@ -328,7 +329,7 @@ Per [GATES](../../../gates/GATES.md) §4, a gate says what it cannot see, in its
 ## Verification — two steps, and step 2 is the one that was skipped
 
 ```bash
-bash .claude/hooks/check-careful.test.sh   # step 1: passed 769, failed 0
+bash .claude/hooks/check-careful.test.sh   # step 1: passed 822, failed 0
 ```
 
 (Before `--register-guard` it reads 758 — 743 with no `factory/` next to it — and prints `SKIP` for the wiring checks, which test the

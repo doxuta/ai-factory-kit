@@ -58,7 +58,7 @@ git init -b main
 
 # 2. AI: the kit, vendored as a submodule and pinned to a release tag
 git submodule add https://github.com/doxuta/ai-factory-kit factory
-git -C factory checkout v1.6.10         # the release you pin; list them: git -C factory tag
+git -C factory checkout v1.6.11         # the release you pin; list them: git -C factory tag
 git add .gitmodules factory
 
 # 3. AI: harness, careful hooks, gates and Spec Kit template overrides, for the archetype

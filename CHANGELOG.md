@@ -3,6 +3,34 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-21 — v1.6.11 (a `careful.json` value that can never match is an error)
+
+A patch release: the guard refuses a `db_clients` or `protected_branches` value that no command
+or branch can match. Until v1.6.10 `--check-config` answered `careful.json OK` to all of them and
+the rule the adopter thought they had added was not there. No incident is known; it was found by
+probing the matcher.
+
+- With `db_clients: ["/opt/bin/mydbcli"]`, `["mydbcli.exe"]`, `["mydbcli --host x"]`, `["mydb*"]`
+  or `[" mydbcli"]`, `mydbcli -q "DROP TABLE users"` ran **without a prompt**. With
+  `protected_branches: ["origin/release/*"]`, `["refs/heads/release/*"]` or `["^release/.*$"]`, a
+  force-push or a delete of `release/1.0` was `ask`, not `deny`.
+- **Forms with one meaning are now read the way the command is:** a path, `.exe` and capitals in a
+  client name; a leading `refs/heads/` or `heads/` in a branch pattern.
+- **The rest is an error that names the value.** For a client: whitespace, or a glob (globs were
+  never supported there). For a branch: characters git forbids in a name, an empty component or one
+  that starts with a dot (which is where a regex lands), and a leading `origin/`. git does allow a
+  local branch called `origin/x`, so that last one is a choice: it is far more often the remote's
+  name, and the error says to write `release/*`.
+- Unchanged: `safe_dirs` (a value that matches nothing still asks, so it fails safe) and
+  `extra_ask` / `extra_deny` (whether a free regex can match is not checkable, so a dead one there
+  still passes `--check-config`). A plain misspelling (`mydbcly`) cannot be caught either.
+- Files: `check-careful.py`, `check-careful.test.sh`, `careful.json` (comment), `SKILL.md`, and the
+  version pins.
+
+Adopters — action required if your `careful.json` sets either key: after `adopt.py --upgrade`, run
+`python3 .claude/hooks/check-careful.py --check-config` (`adopt.py` does not run it). A value that
+used to pass may now be refused, and until it is fixed every command that would have passed asks.
+
 ## 2026-12-16 — v1.6.10 (a test for the version pins in the docs)
 
 A patch release: `bin/pins.test.sh` fails when a doc tells an adopter to install a kit or a Spec

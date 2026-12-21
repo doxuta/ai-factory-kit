@@ -873,6 +873,32 @@ check ask   'ls -la'
 hookset cfg-badrx '{"extra_ask": ["("]}'
 HS=cfg-badrx
 check ask   'ls -la'
+# A value that can never match is the same silent switch-off as a misspelt key (kit 1.6.10: every
+# one of these passed --check-config, and DROP TABLE through the listed client got no prompt).
+# Forms with one obvious meaning are normalised as the command side is; the rest are errors, and
+# the CFG_BAD table in the Python part below checks what --check-config says about each.
+hookset cfg-forms '{"protected_branches":["refs/heads/release/*","heads/develop","refs/tags/v*"],"db_clients":["/opt/bin/mydbcli","OtherDb.EXE","C:\\tools\\windb.exe"]}'
+HS=cfg-forms
+check ask   'mydbcli -q "DROP TABLE users"'
+check ask   '/usr/local/bin/mydbcli -q "DROP TABLE users"'
+check ask   'otherdb -q "DROP TABLE users"'
+check ask   'otherdb.exe -q "DROP TABLE users"'
+check ask   'windb -q "DROP TABLE users"'
+check allow 'mydbcli -q "SELECT 1"'
+check deny  'git push --force origin release/1.0'
+check deny  'git push origin --delete release/1.0'
+check deny  'git push origin :release/1.0'
+check deny  'git push -f origin develop'
+check deny  'git push origin :refs/tags/v1.0'    # worked before; a tag pattern is not a branch typo
+check ask   'git push -f origin feature'
+hookset cfg-badclient '{"db_clients": ["mydbcli --host x"]}'
+HS=cfg-badclient
+check ask   'ls -la'
+check deny  'rm -rf /'
+hookset cfg-badbranch '{"protected_branches": ["origin/release/*"]}'
+HS=cfg-badbranch
+check ask   'ls -la'
+check deny  'git push -f origin main'
 HS=default
 
 section "escape hatch: CAREFUL_ALLOW_HIGH=1 in the host's environment"
@@ -1071,6 +1097,32 @@ p = subprocess.run([sys.executable, os.path.join(hookdir, "check-careful.py"), "
 print("  " + p.stdout.decode().strip())
 ok = p.returncode == 0
 passed, failed = passed + ok, failed + (not ok)
+
+# -- a value that can never match is an error that names it; one that can is not -----------------
+print("== careful.json values that match nothing are refused by name ==")
+CFG_BAD = [("db_clients", v) for v in (
+               "mydbcli --host x", "mydb*", "my?b", "[m]ydb", " mydbcli", "mydbcli ", "my\tdb",
+               "mydbcli --socket /tmp/db", "/")] + \
+          [("protected_branches", v) for v in (
+               "origin/release/*", "refs/heads/origin/release/*", " release/*", "release/* ",
+               "^release/.*$", "release/.*", "release/.+", "release\\d", "release~1", "a:b",
+               "/release/*", "release//x", "release/", "refs/heads/")]
+CFG_GOOD = [("db_clients", v) for v in ("mydb", "my-db.cli", "MyDb", "./bin/mydb", "/opt/bin/mydb")] + \
+           [("protected_branches", v) for v in (
+               "develop", "release/*", "release-?.x", "v[0-9]*", "[!f]*", "*", "refs/heads/x", "origin",
+               "refs/tags/v*")]
+for want_rc, table in ((1, CFG_BAD), (0, CFG_GOOD)):
+    for key, val in table:
+        vp = os.path.join(work, "value.json")
+        with open(vp, "w") as fh:
+            json.dump({key: [val]}, fh)
+        p = subprocess.run([sys.executable, os.path.join(hookdir, "check-careful.py"), "--check-config", vp],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        said = p.stdout.decode()
+        ok = p.returncode == want_rc and (want_rc == 0 or (key in said and repr(val) in said))
+        passed, failed = passed + ok, failed + (not ok)
+        if not ok:
+            print("  FAIL  %s %r: rc=%d, want %d: %s" % (key, val, p.returncode, want_rc, said.strip()))
 
 # -- generated escapes: deny-tier cores inside random wrappers must stay deny ------------------
 # The table pins the spellings someone thought of; this pins the COMBINATIONS. Seeded, so a
