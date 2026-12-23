@@ -105,7 +105,7 @@ A submodule records one commit of the kit; pin it to a release tag, not a moving
 ```bash
 git -C factory fetch --tags
 git -C factory tag                          # or: git ls-remote --tags <kit-url>
-git -C factory checkout v1.6.11 && git add factory
+git -C factory checkout v1.6.12 && git add factory
 ```
 
 **Never pin a tag older than v1.3.0.** At v1.0.0–v1.2.0 the careful hook printed its decision
@@ -188,7 +188,7 @@ gates pass: [GATES §7](../gates/GATES.md), "Upgrading from 1.3.x".
 
 ### Upgrade Spec Kit
 
-Stay on the version your kit release was tested with — specify-cli 1.5.0 for kit 1.6.11; the
+Stay on the version your kit release was tested with — specify-cli 1.5.1 for kit 1.6.12; the
 `Next:` list `adopt.py` prints names it — and move when a kit release moves it. Moving ahead of
 the kit is your call; the steps are the same.
 

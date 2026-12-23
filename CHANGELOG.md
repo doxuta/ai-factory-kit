@@ -3,6 +3,30 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-23 — v1.6.12 (tested with Spec Kit 1.5.1)
+
+A patch release: the tested Spec Kit moves from specify-cli 1.5.0 to 1.5.1 (2026-12-15). No kit
+file other than the version pins changes. Measured in scratch repositories, 1.5.0 and 1.5.1 side
+by side ([Verified on 2026-12-23](speckit/README.md#verified-on-2026-12-23-specify-cli-151)):
+from an idea without a terminal and under one, and a brownfield adoption with an existing
+`.claude/`, `CLAUDE.md` and permission; all exit 0, `--force` init changed none of the files
+`adopt.py` wrote, and both overrides still resolve byte for byte.
+
+- **What an adopter will see:** a new `plan.md` links its spec as `[spec.md](./spec.md)` and has
+  no `**Input**` line (upstream #5806). The kit does not override the plan template and its gates
+  do not read either line. The worked examples' plans keep their `**Input**` line.
+- `common.sh` writes LF bytes from three `print` calls (#5812, for Python on Windows); nothing in
+  the kit depends on the old bytes.
+- `TESTED_SPECKIT` in `bin/adopt.py` is `1.5.1`; `bin/pins.test.sh` went red on 17 pins until the
+  docs moved. The dated "checked with" lists now include 1.5.1 only where today's run re-checked
+  the claim (`--force` keeps the kit's files, the override and LICENSE blobs, the scripted parts
+  of SPEC-FLOW); the 2026-12-13 Verified section is history and unchanged. The live `claude -p`
+  runs were not repeated.
+
+Adopters: optional. The Spec Kit upgrade in [DAILY-SYNC](sync/DAILY-SYNC.md#upgrade-spec-kit) was
+run from 1.5.0 to 1.5.1 on an adopted project: it changed 15 of Spec Kit's own files and none of
+the kit's, and `adopt.py --check` stayed OK.
+
 ## 2026-12-21 — v1.6.11 (a `careful.json` value that can never match is an error)
 
 A patch release: the guard refuses a `db_clients` or `protected_branches` value that no command

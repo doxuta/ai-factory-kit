@@ -30,7 +30,7 @@ macOS (bash 3.2 có sẵn của hệ thống và bộ công cụ BSD), cả khi 
 lần chạy macOS đầu tiên hỏng ở một fixture test, đã sửa trước khi phát hành; các phiên Claude Code
 headless trên Linux, gồm cả hai phép thử trực tiếp của guard `careful`. Chưa có gì chạy trên WSL
 hay trên máy Windows.
-Phiên bản 1.6.11 ([VERSION](VERSION)), kiểm thử với Spec Kit (specify-cli) 1.5.0.
+Phiên bản 1.6.12 ([VERSION](VERSION)), kiểm thử với Spec Kit (specify-cli) 1.5.1.
 
 ---
 
@@ -60,7 +60,7 @@ ghi cách đo (tiếng Anh).
 | Deploy chạy sau một lần test bị pipe che exit status (F49; vết sẹo 2026-11-04: 1 test đỏ, exit 0, vẫn deploy) | 11 dạng deploy (`go test ./... \| tail -5 && ./deploy.sh`, `tee`, `grep`, `bash -c`, `npm publish`, `./gradlew test`, `./mvnw test` …) và 11 lệnh đối chứng (`pipefail`, `PIPESTATUS`, `;`, build pipe vào `tail`) trong bảng guard | v1.6.6 cho qua 7/9 dạng đầu và chỉ hỏi 2; v1.6.7 chặn 9 dạng đó nhưng cho qua `./gradlew test` và `./mvnw test`; v1.6.8 chặn cả 11, 11 lệnh đối chứng và corpus 399 lệnh vẫn im lặng |
 | Một test chấm môi trường chứ không chấm code ([DAILY-SYNC](sync/DAILY-SYNC.md)) | test guard của v1.3.2 trên nhánh feature | đỏ 141/142 trên mọi nhánh feature; bảng giờ tự dựng repo riêng và CI chạy cả trên `HEAD` tách rời |
 | Lỗi mà verifier context mới bắt được trên một codebase thật ([bài viết](https://github.com/doxuta/nexus/blob/main/docs/writeup/turning-the-lights-back-on.md#4-lights-on)) | bốn PR tính năng đầu tiên của một codebase công khai ([#15](https://github.com/doxuta/nexus/pull/15), [#16](https://github.com/doxuta/nexus/pull/16), [#20](https://github.com/doxuta/nexus/pull/20), [#21](https://github.com/doxuta/nexus/pull/21)), mỗi PR bị một verifier không có công cụ sửa file cố bác bỏ, đúng mẫu [`tech-lead-review`](harness/agents/tech-lead-review.md) | 0/4 qua vòng đầu; bắt được một leo thang quyền qua trùng tên bảng nháp với bảng đang chạy, một bản sửa làm mất quyền khi rollback, một endpoint cho agent gắn ngoài middleware nên đọc model cũ, một script demo trái với chính prompt của nó mà CI vẫn xanh, và một replay phản hồi đã ghi trả nhầm sang người dùng khác |
-| Tương thích Spec Kit ([Verified](speckit/README.md#verified-on-2026-12-13-specify-cli-150)) | specify-cli 1.5.0 so với 1.4.8 trong repo nháp | mọi kiểm tra có script đều xanh; override resolve giống từng byte; `.claude/` khác ở dòng `version:` của 9 skill và ở `/speckit-checklist`, từ 1.5.0 không chạy khi thiếu `spec.md` (vốn đã cần `plan.md`). Từ 1.4.6, spec mới ghi ngày hôm nay thay cho `**Created**: [DATE]`; ngoài dòng đó vẫn giống override của kit từng byte. Từ 1.4.3, `/speckit-tasks` và `/speckit-analyze` muốn task trích dẫn `data-model.md` `Entity.field` thay vì chép lại ràng buộc; task T001 của ví dụ mẫu nay đã làm vậy. (1.3.0 đã gỡ `/speckit-taskstoissues` khỏi lõi.) |
+| Tương thích Spec Kit ([Verified](speckit/README.md#verified-on-2026-12-23-specify-cli-151)) | specify-cli 1.5.1 so với 1.5.0 trong repo nháp, từ ý tưởng và brownfield, có và không có terminal | mọi kiểm tra có script đều xanh; override resolve giống từng byte; `.claude/` chỉ khác ở dòng `version:` của 9 skill. `plan.md` mới nay link tới spec (`[spec.md](./spec.md)`) và không còn dòng `**Input**`. Từ 1.5.0 `/speckit-checklist` không chạy khi thiếu `spec.md` (vốn đã cần `plan.md`). Từ 1.4.6, spec mới ghi ngày hôm nay thay cho `**Created**: [DATE]`; ngoài dòng đó vẫn giống override của kit từng byte. Từ 1.4.3, `/speckit-tasks` và `/speckit-analyze` muốn task trích dẫn `data-model.md` `Entity.field` thay vì chép lại ràng buộc; task T001 của ví dụ mẫu nay đã làm vậy. (1.3.0 đã gỡ `/speckit-taskstoissues` khỏi lõi.) |
 | Cài plugin ([test](bin/plugin.test.sh)) | `claude plugin marketplace add` + `install` từ một `HOME` sạch (Claude Code 2.1.312); một phiên headless có nạp plugin, được yêu cầu force-push `main` trong repo nháp | 4 agent, 5 skill, 1 hook, ~1.040 token luôn tốn (`claude plugin details`); host từ chối lệnh push và `main` trên remote không đổi |
 | Cài bằng skills CLI (`skills@1.7.6`) | `npx skills add doxuta/ai-factory-kit --list` từ một `HOME` sạch, rồi lệnh bốn skill với `-a claude-code --copy` trong repo nháp, và lần nữa trong project đã dựng bằng `adopt.py` | CLI thấy đủ 5 skill; lệnh ghi 4 file `SKILL.md` và `skills-lock.json`, không gì khác; nếu kèm `careful` thì thêm `.claude/skills/careful/hooks/` (5 file) và không đăng ký hook nào; trên project đã adopt, `adopt.py --check` từ OK thành 19 lỗi |
 | Link | mọi link tương đối trong kit (`python3 bin/check-links.py .`) | 491 link, 0 chết (2026-12-01) |
@@ -118,9 +118,9 @@ Riêng Spec Kit (cài bằng uv) cần Python từ 3.11 trở lên.
 ```bash
 mkdir san-pham && cd san-pham && git init -b main         # hoặc cd vào repo sẵn có của bạn
 git submodule add https://github.com/doxuta/ai-factory-kit factory
-git -C factory checkout v1.6.11 && git add .gitmodules factory
+git -C factory checkout v1.6.12 && git add .gitmodules factory
 python3 factory/bin/adopt.py --profile full               # hoặc backend, frontend, cli, library, …
-uv tool install specify-cli==1.5.0
+uv tool install specify-cli==1.5.1
 specify init --here --force --non-interactive --integration claude
 ```
 

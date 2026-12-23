@@ -8,7 +8,7 @@
 
 # Spec Kit template overrides
 
-**Tested with specify-cli 1.5.0** (github/spec-kit tag `v1.5.0`, on PyPI). Every claim below was
+**Tested with specify-cli 1.5.1** (github/spec-kit tag `v1.5.1`, on PyPI). Every claim below was
 checked against 1.0.12 on 2026-09-29, and the scripted ones again against 1.1.0 on 2026-10-07,
 1.2.1 on 2026-10-17 ([Verified on 2026-10-17](#verified-on-2026-10-17-specify-cli-121)), 1.2.5
 on 2026-10-29 ([Verified on 2026-10-29](#verified-on-2026-10-29-specify-cli-125)), 1.3.2 on
@@ -16,14 +16,15 @@ on 2026-10-29 ([Verified on 2026-10-29](#verified-on-2026-10-29-specify-cli-125)
 ([Verified on 2026-11-16](#verified-on-2026-11-16-specify-cli-140)), 1.4.3 on 2026-11-23
 ([Verified on 2026-11-23](#verified-on-2026-11-23-specify-cli-143)), 1.4.5 on 2026-12-01
 ([Verified on 2026-12-01](#verified-on-2026-12-01-specify-cli-145)), 1.4.8 on 2026-12-07
-([Verified on 2026-12-07](#verified-on-2026-12-07-specify-cli-148)) and 1.5.0 on 2026-12-13
-([Verified on 2026-12-13](#verified-on-2026-12-13-specify-cli-150)); the two live
+([Verified on 2026-12-07](#verified-on-2026-12-07-specify-cli-148)), 1.5.0 on 2026-12-13
+([Verified on 2026-12-13](#verified-on-2026-12-13-specify-cli-150)) and 1.5.1 on 2026-12-23
+([Verified on 2026-12-23](#verified-on-2026-12-23-specify-cli-151)); the two live
 `claude -p` runs were not repeated. For another version, check them again
 ([Keeping them current](#keeping-them-current)).
 
 ## Why the kit overrides Spec Kit's templates
 
-Spec Kit 1.0.12 through 1.5.0 find each template through a stack, highest first
+Spec Kit 1.0.12 through 1.5.1 find each template through a stack, highest first
 (`.specify/scripts/bash/common.sh`, `resolve_template`):
 
 1. `.specify/templates/overrides/<name>.md` — the project's overrides
@@ -57,7 +58,7 @@ nothing more than before.
 
 ## What each override changes
 
-| Installed as | Kit source | Changes from Spec Kit 1.0.12 (the same text in 1.1.0, 1.2.1, 1.2.5, 1.3.2, 1.4.0, 1.4.3, 1.4.5, 1.4.8 and 1.5.0) | Why |
+| Installed as | Kit source | Changes from Spec Kit 1.0.12 (the same text in 1.1.0, 1.2.1, 1.2.5, 1.3.2, 1.4.0, 1.4.3, 1.4.5, 1.4.8, 1.5.0 and 1.5.1) | Why |
 |---|---|---|---|
 | `.specify/templates/overrides/spec-template.md` | [`overrides/spec-template.md`](overrides/spec-template.md) | Frontmatter at line 1: `feature`, `status: draft`, `epic`, `owner`, `approved_by`, `approved_on`, as placeholders. The body line `**Status**: Draft` is removed. One `**Tests**: required …` line under "User Scenarios & Testing". Everything else is upstream text. | The gates read the frontmatter ([SPEC-FLOW](../model/SPEC-FLOW.md)); one status field, not two; `/speckit-tasks` writes test tasks when "explicitly requested in the feature specification", and that line is the request. |
 | `.specify/templates/overrides/tasks-template.md` | [`overrides/tasks-template.md`](overrides/tasks-template.md) | Tests REQUIRED instead of optional: the "Tests" line, the three "Tests for User Story N" headings, the unit-test task in the last phase, the ordering rule and the parallel example. `(test-exempt: <reason>)` for a task with no testable behaviour. The last phase's "Run quickstart.md validation" becomes the acceptance run by someone other than the builder, recorded in `acceptance.md`. Notes add tick-in-the-landing-commit and `(deferred → <where>)`. | Constitution Article VI (tests first, independent acceptance); the gates' task format ([`check-plan-sync.sh`](../gates/check-plan-sync.sh)). |
@@ -225,6 +226,37 @@ adopted with `--profile cli`:
 | `specify init --here --force` again over those specs, then a third feature | the next spec is `003-third`; `check-spec-numbers.sh` "3 sequential"; `adopt.py --check` still 37 files; both overrides still resolve |
 
 No behaviour change the kit depends on. The live `claude -p` runs were not repeated.
+
+## Verified on 2026-12-23 (specify-cli 1.5.1)
+
+Upstream diff `v1.5.0...v1.5.1` (71 files, 21 commits, released 2026-12-15) touches one file
+under `templates/`: `plan-template.md`, which the kit does not override. The blobs of
+`templates/spec-template.md`, `tasks-template.md`, `constitution-template.md` and the LICENSE are
+the same at both tags, and `pyproject.toml` still declares `requires-python = ">=3.11"`. What
+changed on the kit's path: the plan template's header now links the spec as
+`**Spec**: [spec.md](./spec.md)` instead of `[link]`, and its `**Input**` line is gone (#5806);
+three `print` calls in `common.sh` now write LF bytes, for Python on Windows (#5812). Scratch git
+repositories, 1.5.0 and 1.5.1 side by side, each installed under its own `UV_TOOL_DIR`, this kit
+(1.6.11 content) copied in as `factory/`:
+
+| Check | Result |
+|---|---|
+| `specify init --here --force --non-interactive --integration claude --ignore-agent-tools` in an empty repository, 1.5.0 vs 1.5.1 | 30 files each. `diff -rq`: the 9 `speckit-*` skills differ only in their `version:` line; outside `.claude/`, the same five JSON files plus `common.sh` and `plan-template.md` |
+| `adopt.py --profile cli`, then init, then `adopt.py --check`, without a terminal | exit 0, 0, 0 on both; "39 file(s) match the manifest" |
+| the same three commands under a pseudo-terminal (`script -q /dev/null`) | exit 0 on both |
+| init with `--force` after `adopt.py`, every file `adopt.py` wrote hashed before and after | none changed, on both |
+| brownfield: an existing `.claude/rules/mine.md`, `CLAUDE.md` and `settings.json` with a permission, then `adopt.py --register-guard`, init and `--check` | exit 0, 0, 0 on both; "41 file(s) match the manifest"; the three files and the permission survive; the guard hook is added |
+| `resolve-template.sh --json spec-template` and `tasks-template` (`TEMPLATE_CONTENT`) compared in Python with the installed overrides; `specify preset resolve spec-template` | equal on both versions; `top layer from: project override` |
+| `create-new-feature.sh --json --short-name monthly-report "Monthly report"` | `001-monthly-report`; `diff` against the override shows one line: `**Created**: [DATE]` → today's date |
+| `setup-plan.sh --json` on that feature | 1.5.0 writes `**Spec**: [link]` and an `**Input**` line into `plan.md`; 1.5.1 writes `**Spec**: [spec.md](./spec.md)` and no `**Input**` line |
+| `create-new-feature.sh --json "Quản lý khách hàng tiềm năng"` under `LC_ALL=en_US.UTF-8` | `002-quản-lý-khách` on both |
+| The upgrade in [DAILY-SYNC](../sync/DAILY-SYNC.md#upgrade-spec-kit), on the 1.5.0 project above (committed first): 1.5.1's `specify integration upgrade claude --force`, then `adopt.py --check` | exit 0, 0; `init-options.json` says `1.5.1`; `git status` shows 15 changed files, all Spec Kit's own (the 9 skills, four JSON files, `common.sh`, `plan-template.md`), none of the kit's |
+
+**One change an adopter will see.** A new `plan.md` links its spec and has no `**Input**` line.
+The kit's gates do not read either line. The worked examples' plans were written under older
+versions and still carry an `**Input**` line; it is extra, not wrong, so they are unchanged.
+PowerShell 5.1 stays deprecated upstream; the kit runs only the `sh` scripts. The live
+`claude -p` runs were not repeated.
 
 ## Verified on 2026-12-13 (specify-cli 1.5.0)
 
