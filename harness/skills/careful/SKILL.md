@@ -213,6 +213,11 @@ generator now runs inside the test table.
    matcher answers `ask` at 7 s on its own, inspects 256 K characters in full (beyond that:
    the head for deny, then `ask`), and the table asserts every adversarial size stays under
    5 s. (The 7 s self-timeout uses SIGALRM: Linux and macOS have it, Windows Python does not.)
+   Both wirings also set `"onFailure": "block"` (Claude Code 2.1.295 and later), so a guard the
+   host kills at its timeout blocks the call instead of letting it run. Without it, on Claude
+   Code 2.1.335, a shim that slept 15 s past the 10 s timeout let a headless session's `touch`
+   run; with it, the same call was refused (v1.6.13). An older host ignores the key and fails
+   open on a timeout, as before.
 
 ## 🔴 The third lesson: measure the FALSE POSITIVES, or the guard gets switched off
 

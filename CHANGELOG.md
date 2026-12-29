@@ -3,6 +3,40 @@
 All kit updates land here via the [daily-ship sync](sync/DAILY-SYNC.md) — one entry per sync,
 newest first.
 
+## 2026-12-29 — v1.6.13 (a guard the host times out blocks the call)
+
+A fix release. Claude Code kills a hook at its `timeout` (10 s for the careful guard) and, unless
+the hook says `"onFailure": "block"` (2.1.295 and later), lets the tool call through. The
+fail-closed wrapper cannot cover that case: it never gets to run its `exit 2`.
+
+- **Found:** on Claude Code 2.1.335, a scratch copy of the plugin whose shim sleeps 15 s and then
+  denies everything. A headless session (`claude -p --plugin-dir … --setting-sources project`)
+  asked to run `touch marker` created the file. Control: the same shim with no sleep denied it;
+  the same slow shim with `"onFailure": "block"` blocked it, twice. The matcher's own 7 s
+  self-timeout (SKILL.md, "Slowness is an escape") keeps the real guard under 10 s on Linux and
+  macOS, but it uses SIGALRM, which Windows Python lacks, and a loaded machine can still miss it.
+- **Fix:** `"onFailure": "block"` on both careful entries of `harness/hooks/hooks.json` (plugin)
+  and `harness/settings.json.template` (adopted projects). An older host ignores the key and
+  behaves as before. Adopters: `adopt.py --check` now reports the registration as stale; run
+  `--register-guard` again.
+- **Tests, red first:** `check-careful.test.sh` asserts every careful hook in the template blocks
+  on failure (822 to 823 checks); `plugin.test.sh` adds `onFailure` to its hooks.json drift tuple
+  and fails on a careful hook without it.
+- **A test that could never fail:** `plugin.test.sh`'s drift check ended in
+  `sys.exit(... else print(...))`, which is `sys.exit(None)`, exit 0. A `hooks.json` whose
+  timeouts were changed to 99 printed `FAIL` and still reported `failed 0`. It now exits 1.
+- **`engines["claude-code"]`: not added.** Probed on 2.1.335 from a clean `HOME`: a manifest
+  with `">=9.0.0"` installs from a local folder with the note "needs Claude Code >=9.0.0, this is
+  2.1.335, but loads anyway because it's read from a local folder"; the host has a separate
+  "was not installed" error for other sources, not exercised here. The field was added in
+  2.1.323, so only hosts at 2.1.323 or later read it, and everything the kit needs is older
+  (`onFailure` 2.1.295; plugin-agent `disallowedTools` 2.1.78; the PowerShell tool 2.1.84;
+  `${CLAUDE_PLUGIN_ROOT}` hook fixes 2.1.94, from the Claude Code CHANGELOG). Any honest floor
+  would refuse no host that reads it, so it is left out until the kit needs something newer.
+- README Proof row "Plugin install" re-measured on 2.1.335 (was 2.1.312): same counts, 4 agents,
+  5 skills, 1 hook, ~1,040 tokens always-on; the headless force-push of `main` was refused and the
+  remote did not move.
+
 ## 2026-12-23 — v1.6.12 (tested with Spec Kit 1.5.1)
 
 A patch release: the tested Spec Kit moves from specify-cli 1.5.0 to 1.5.1 (2026-12-15). No kit

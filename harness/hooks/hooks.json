@@ -9,6 +9,7 @@
             "type": "command",
             "command": "out=$(bash \"${CLAUDE_PLUGIN_ROOT}/skills/careful/hooks/check-careful.sh\") && case \"$out\" in \"{\"*) printf '%s\\n' \"$out\" ;; *) false ;; esac || { echo \"[careful] BLOCKED: the guard in the ai-factory-kit plugin did not run or printed no decision (check-careful.sh missing, empty or broken). Reinstall the ai-factory-kit plugin before anything else.\" >&2; exit 2; }",
             "timeout": 10,
+            "onFailure": "block",
             "statusMessage": "careful: checking for a destructive command"
           }
         ]
@@ -20,6 +21,7 @@
             "type": "command",
             "command": "out=$(bash \"${CLAUDE_PLUGIN_ROOT}/skills/careful/hooks/check-careful.sh\") && case \"$out\" in \"{\"*) printf '%s\\n' \"$out\" ;; *) false ;; esac || { echo \"[careful] BLOCKED: the guard in the ai-factory-kit plugin did not run or printed no decision (check-careful.sh missing, empty or broken). Reinstall the ai-factory-kit plugin before anything else.\" >&2; exit 2; }",
             "timeout": 10,
+            "onFailure": "block",
             "statusMessage": "careful: checking for an edit to a guardrail file"
           }
         ]

@@ -1050,6 +1050,15 @@ else:
     passed, failed = passed + ok, failed + (not ok)
     if not ok:
         print("  FAIL  matchers in %s: %s" % (cand, matchers))
+    # A hook the host kills at its timeout renders no decision; without onFailure "block"
+    # Claude Code lets the call through (2.1.335: a 15 s shim, `touch` ran). Every careful
+    # entry must block on failure.
+    fails = [h.get("onFailure") for m in d["hooks"]["PreToolUse"] for h in m["hooks"]
+             if "check-careful" in h.get("command", "")]
+    ok = fails and all(f == "block" for f in fails)
+    passed, failed = passed + ok, failed + (not ok)
+    if not ok:
+        print("  FAIL  onFailure in %s: %s (want \"block\" on every careful hook)" % (cand, fails))
     proj = os.path.join(work, "wiring")
     os.makedirs(os.path.join(proj, ".claude", "hooks"), exist_ok=True)
     for f in ("check-careful.py", "check-careful.sh"):

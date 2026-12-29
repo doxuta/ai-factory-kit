@@ -37,9 +37,18 @@ def path_free(cmd):
     # Only the shim's path and the wording of the repair hint may differ.
     return cmd.split('"${CLAUDE_PLUGIN_ROOT}/skills/careful/hooks/check-careful.sh"')[-1].split(
         '"$CLAUDE_PROJECT_DIR/.claude/hooks/check-careful.sh"')[-1].split("[careful] BLOCKED")[0]
-want = [(e["matcher"], h["timeout"], path_free(h["command"])) for e in t for h in e["hooks"]]
-got = [(e["matcher"], h["timeout"], path_free(h["command"])) for e in p for h in e["hooks"]]
-sys.exit(0 if want == got and len(p) == 2 else print("  FAIL  hooks.json drifted from the template:", got))
+# onFailure is in the tuple: a hook the host kills at its timeout gives no decision, and
+# without "block" the host lets the tool call through (seen on Claude Code 2.1.335).
+key = lambda e, h: (e["matcher"], h["timeout"], h.get("onFailure"), path_free(h["command"]))
+want = [key(e, h) for e in t for h in e["hooks"]]
+got = [key(e, h) for e in p for h in e["hooks"]]
+bad = [w for w in want if w[2] != "block"]
+if bad:
+    print("  FAIL  a careful hook without \"onFailure\": \"block\" fails open on a timeout:", bad)
+if want != got or len(p) != 2:
+    print("  FAIL  hooks.json drifted from the template:", got)
+# sys.exit(print(...)) is sys.exit(None), exit 0: this check could never fail before v1.6.13.
+sys.exit(0 if want == got and len(p) == 2 and not bad else 1)
 PY
 
 echo "== the registered command, run as the host runs it =="

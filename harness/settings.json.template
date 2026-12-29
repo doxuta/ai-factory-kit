@@ -15,6 +15,9 @@
     "but a JSON object, it exits 2, which Claude Code treats as a block, and says so on stderr.",
     "A plain `bash <missing file>` exits 127, a non-blocking error, and `bash <empty file>`",
     "exits 0 with no output, which is no decision: either way the tool call would proceed.",
+    "\"onFailure\": \"block\" covers what the wrapper cannot: a hook the host kills at its",
+    "timeout. Without it Claude Code lets the call through (2.1.335, measured for v1.6.13);",
+    "hosts before 2.1.295 ignore the key.",
     "The shim prints a JSON object on every path it can take, so the check costs nothing.",
     "The command is run by `sh -c` on macOS and Linux and by Git Bash on Windows. Native",
     "Windows WITHOUT Git Bash runs hooks in PowerShell, where this command cannot run and the",
@@ -32,6 +35,7 @@
             "type": "command",
             "command": "out=$(bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-careful.sh\") && case \"$out\" in \"{\"*) printf '%s\\n' \"$out\" ;; *) false ;; esac || { echo \"[careful] BLOCKED: the guard in .claude/hooks/ did not run or printed no decision (check-careful.sh missing, empty or broken). Restore .claude/hooks/ before anything else.\" >&2; exit 2; }",
             "timeout": 10,
+            "onFailure": "block",
             "statusMessage": "careful: checking for a destructive command"
           }
         ]
@@ -43,6 +47,7 @@
             "type": "command",
             "command": "out=$(bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-careful.sh\") && case \"$out\" in \"{\"*) printf '%s\\n' \"$out\" ;; *) false ;; esac || { echo \"[careful] BLOCKED: the guard in .claude/hooks/ did not run or printed no decision (check-careful.sh missing, empty or broken). Restore .claude/hooks/ before anything else.\" >&2; exit 2; }",
             "timeout": 10,
+            "onFailure": "block",
             "statusMessage": "careful: checking for an edit to a guardrail file"
           }
         ]
